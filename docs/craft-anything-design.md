@@ -1,6 +1,6 @@
 # Craft Anything — design reference (fonts, themes, sizes, UI/UX)
 
-Notes taken from the Craft Anything source at `/Users/myominnoo/Documents/References/craft-anything-main`, mainly `crates/ui-egui/src/theme.rs` (its design system), for reference when styling Pelican Stats. Values are copied as facts; no code was copied.
+Notes taken from the Craft Anything source, mainly `crates/ui-egui/src/theme.rs` (its design system), for reference when styling Pelican Stats. Values are copied as facts; no code was copied.
 
 ## Look and feel
 - "A calm desktop look": neutral graphite (dark) or warm near-white (light) surfaces, a slightly darker sidebar, lightly rounded cards and controls, sentence-case text everywhere, ink-filled main buttons.

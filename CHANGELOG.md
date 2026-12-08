@@ -108,7 +108,7 @@
 
 ### Website
 - About and Settings > General > Updates link to the website,
-  https://myominnoo.github.io/pelican-down/, which is also the homepage in the packages.
+  https://siftullah.github.io/pelican-down/, which is also the homepage in the packages.
 
 ### All systems
 - macOS and Linux: the window comes to the front when a link arrives from the browser or the

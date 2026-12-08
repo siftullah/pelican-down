@@ -6,7 +6,7 @@
 -->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
   <Package Name="Pelican Down" Manufacturer="Pelican Down" Version="$(var.Version)"
-           UpgradeCode="6B4F2C1E-8A3D-4E57-9C2B-1F0D7A5E3B91" Scope="perUser" Compressed="yes">
+           UpgradeCode="AFEC7493-0089-4C5A-84BA-C304E394D6DF" Scope="perUser" Compressed="yes">
     <MajorUpgrade DowngradeErrorMessage="A newer version of Pelican Down is already installed." />
     <MediaTemplate EmbedCab="yes" />
 

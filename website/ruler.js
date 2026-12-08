@@ -1,4 +1,4 @@
-// Ruler on the right edge. Ported from Ruler.astro in myominnoo.github.io (commit 60eb55e, 2026-12-06).
+// Ruler on the right edge.
 // Rest and scroll: the ruler has the scale of the page and slides with it.
 // Hover: the ruler eases to the scale of the screen, so all 101 ticks show.
 // Sections with data-ruler="Name" get a large name on the strip.
