@@ -1,5 +1,19 @@
 # Changes
 
+## Not released yet
+
+- Video helper: Pelican Down now checks who published each part before using it. yt-dlp's list
+  of checksums must carry yt-dlp's own signature (checked against its signing key, built in), and
+  the list, signature and program all come from the same release, for the first install and the
+  daily update alike. On macOS, Deno and ffmpeg must carry their makers' Apple Developer ID
+  signatures. If a check fails, nothing is installed or updated; a yt-dlp already installed
+  keeps working.
+- Video helper: its files and the addresses they lead to are fetched over https only. Your own
+  downloads are unchanged.
+- macOS: installing ffmpeg no longer fails about half the time (its download address is now read
+  in a way the builder's server always answers). Intel Macs get the builder's current release
+  builds instead of an old snapshot.
+
 ## 1.4.3
 
 - Title bar: slimmer (34 instead of 42), with slim buttons, switches and icons and an even 8-point gap between them, the logo, Browser add-on, the divider and the page title. The same controls elsewhere keep their size.

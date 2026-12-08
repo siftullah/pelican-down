@@ -68,6 +68,15 @@ impl NetErr {
 }
 
 pub fn client(o: &Options) -> Result<Client, String> {
+    builder(o)?.build().map_err(|e| e.to_string())
+}
+/// For the video helper's own files: https only, redirects included. Without
+/// `follow`, a redirect comes back as the answer.
+pub fn helper_client(o: &Options, follow: bool) -> Result<Client, String> {
+    let r = if follow { reqwest::redirect::Policy::limited(10) } else { reqwest::redirect::Policy::none() };
+    builder(o)?.https_only(true).redirect(r).build().map_err(|e| e.to_string())
+}
+fn builder(o: &Options) -> Result<reqwest::blocking::ClientBuilder, String> {
     let mut b = Client::builder()
         .timeout(Duration::from_secs(o.timeout.max(5)))
         .connect_timeout(Duration::from_secs(o.timeout.max(5)))
@@ -102,7 +111,7 @@ pub fn client(o: &Options) -> Result<Client, String> {
             b = b.no_proxy().proxy(reqwest::Proxy::custom(move |u| crate::platform::script_proxy(&s, u.as_str()).and_then(|p| url::Url::parse(&p).ok())));
         }
     }
-    b.build().map_err(|e| e.to_string())
+    Ok(b)
 }
 
 fn get(c: &Client, r: &Req, url: &str) -> reqwest::blocking::RequestBuilder {

@@ -25,6 +25,8 @@ arboard = "3"
 percent-encoding = "2"
 getrandom = "0.3"
 sha2 = "0.10"
+# checks the signature on yt-dlp's checksum list (already used by the TLS library)
+ring = "0.17"
 # the tray (Windows), menu bar (macOS) or panel (Linux) icon
 tray-icon = { version = "0.19", default-features = false }
 

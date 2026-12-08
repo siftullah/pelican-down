@@ -1,3 +1,6 @@
 * text=auto
 *.sh text eol=lf
 *.png binary
+*.gpg binary
+# signed files for the tests, byte for byte
+src/testdata/* binary

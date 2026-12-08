@@ -144,20 +144,33 @@ Pelican Down anyway (both can be changed in Settings).
 
 Over a video on a web page, a small bar offers **Download this video** with every quality it
 finds. Plain video files and lists are joined by Pelican Down itself; sites such as YouTube need
-the **video helper** (yt-dlp, with ffmpeg and Deno). Turn on **Install and update automatically**
-in Settings, or press **Install now**.
+the **video helper** (yt-dlp, with ffmpeg and Deno). Pelican Down installs it by itself in the
+background and checks once a day for a newer yt-dlp. To turn that off, open the **Browser add-on**
+window and, under **Video helper**, turn off **Install and update automatically**; **Install now**
+installs it then.
 
 The list is ready before you click: Pelican Down starts reading a video's versions as soon as
 the add-on finds the video (or after 1, 3 or 5 seconds of playing; Settings, General,
 **Start preparing**), and remembers them for half an hour.
 
-Each part of the helper comes from its makers and is kept only when it matches the checksum
-published beside it:
+Each part of the helper comes from its makers, over https only, and is kept only when it matches
+the checksum published beside it. Pelican Down also checks who published it:
+
+- **yt-dlp**, on every system: its list of checksums must carry yt-dlp's signature, checked
+  against yt-dlp's signing key inside Pelican Down (fingerprint
+  `AC0C BBE6 848D 6A87 3464 AF4E 57CF 6593 3B5A 7581`). The list, its signature and the program
+  come from the same release; the daily update is checked the same way.
+- **Deno and ffmpeg on macOS**: their Apple Developer ID signatures, by Deno Land Inc.
+  (`2H4KBF436B`) and Martin Riedl (`KU3N25YGLU`), who builds ffmpeg for Macs.
+- **Deno and ffmpeg on Windows and Linux**: the checksum only.
+
+When a check fails, Pelican Down installs or updates nothing; a yt-dlp already installed keeps
+working.
 
 | | yt-dlp | ffmpeg | Deno |
 |---|---|---|---|
 | Windows | yt-dlp.exe | yt-dlp's FFmpeg builds | Deno (x64) |
-| macOS | yt-dlp_macos | martin-riedl.de builds (Apple silicon or Intel) | Deno (Apple silicon or Intel) |
+| macOS | yt-dlp_macos | martin-riedl.de builds (Apple silicon, or Intel release builds) | Deno (Apple silicon or Intel) |
 | Linux | yt-dlp_linux (x86_64 or arm64) | yt-dlp's FFmpeg builds | Deno (x86_64 or arm64) |
 
 > [!NOTE]
