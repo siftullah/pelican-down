@@ -2,12 +2,16 @@
 
 ## Not released yet
 
-- Video helper: Pelican Down now checks who published each part before using it. yt-dlp's list
-  of checksums must carry yt-dlp's own signature (checked against its signing key, built in), and
-  the list, signature and program all come from the same release, for the first install and the
-  daily update alike. On macOS, Deno and ffmpeg must carry their makers' Apple Developer ID
-  signatures. If a check fails, nothing is installed or updated; a yt-dlp already installed
-  keeps working.
+- Video helper: on every system, yt-dlp's list of checksums must carry yt-dlp's own signature
+  (checked against its signing key, built in), and the list, signature and program all come from
+  the same release, for the first install and the daily update alike. A yt-dlp older than the one
+  installed (or than 2026.12.06) is refused, so an old signed release cannot pass for the latest.
+  On macOS, Deno and ffmpeg must also carry their makers' Apple Developer ID signatures, and
+  ffmpeg's download must stay on its builder's server; on Windows and Linux they are checked
+  against their published checksums, as before. A part that fails a check is not installed or
+  updated; parts already in place, such as an installed yt-dlp, keep working.
+- Video helper: a program in a downloaded package must be a plain file inside it; a link to a
+  file elsewhere is refused before anything is changed.
 - Video helper: its files and the addresses they lead to are fetched over https only. Your own
   downloads are unchanged.
 - macOS: installing ffmpeg no longer fails about half the time (its download address is now read

@@ -32,5 +32,5 @@ Read from the original (Deep mode). Our code is our own, written from these fact
 | 30 s between redials | setting mRedialTime |
 | 30 s time-out, 20 tries | estimated; looked for in the strings, not found as a named value |
 | System proxy, read when a download starts: Windows settings (servers, direct sites, script); macOS network settings (servers, exceptions); Linux `http_proxy`, `https_proxy`, `all_proxy`, `no_proxy` | system settings |
-| Video helper builds per system: yt-dlp from its makers; Deno from its makers; ffmpeg from yt-dlp's builds (Windows, Linux) or martin-riedl.de (macOS); each checked against the checksum published beside it, over https only; yt-dlp's list of checksums against yt-dlp's signing key, and on macOS Deno and ffmpeg against their makers' Apple signatures | ours |
+| Video helper builds per system: yt-dlp from its makers; Deno from its makers; ffmpeg from yt-dlp's builds (Windows, Linux) or martin-riedl.de (macOS); each checked against the checksum published beside it, over https only; yt-dlp's list of checksums against yt-dlp's signing key (and no older yt-dlp than the one installed), and on macOS Deno and ffmpeg against their makers' Apple signatures | ours |
 | Setup for one person: Start menu, desktop, list of apps | ours; the setup file is the program under another name |

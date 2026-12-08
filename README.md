@@ -159,13 +159,16 @@ the checksum published beside it. Pelican Down also checks who published it:
 - **yt-dlp**, on every system: its list of checksums must carry yt-dlp's signature, checked
   against yt-dlp's signing key inside Pelican Down (fingerprint
   `AC0C BBE6 848D 6A87 3464 AF4E 57CF 6593 3B5A 7581`). The list, its signature and the program
-  come from the same release; the daily update is checked the same way.
+  come from the same release; the daily update is checked the same way. The new copy must also
+  tell its version, and one older than the copy installed (or than 2026.12.06) is refused, so an
+  old signed release cannot pass for the latest.
 - **Deno and ffmpeg on macOS**: their Apple Developer ID signatures, by Deno Land Inc.
-  (`2H4KBF436B`) and Martin Riedl (`KU3N25YGLU`), who builds ffmpeg for Macs.
+  (`2H4KBF436B`) and Martin Riedl (`KU3N25YGLU`), who builds ffmpeg for Macs; ffmpeg's download
+  must stay on his server.
 - **Deno and ffmpeg on Windows and Linux**: the checksum only.
 
-When a check fails, Pelican Down installs or updates nothing; a yt-dlp already installed keeps
-working.
+A part that fails a check is not installed or updated, and Pelican Down stops there until it
+tries again; the parts already in place, such as a yt-dlp installed before, stay and keep working.
 
 | | yt-dlp | ffmpeg | Deno |
 |---|---|---|---|
