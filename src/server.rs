@@ -1,6 +1,6 @@
 //! Local link for the browser add-on and for command lines of a second start.
-//! Only this computer can reach it, web pages are refused, and unattended
-//! downloads need the private token stored with the person's settings.
+//! Only this computer can reach it, web pages and other add-ons are refused, and
+//! unattended downloads need the private token stored with the person's settings.
 use crate::engine::{Engine, Ev, Incoming};
 use crate::{model::*, platform};
 use std::io::{Read, Write};
@@ -215,7 +215,7 @@ fn handle(e: &Arc<Engine>, mut s: TcpStream) -> std::io::Result<()> {
         return reply(&mut s, 403, "{}");
     }
     let origin = get("origin");
-    let ext = origin.starts_with("chrome-extension://") || origin.starts_with("moz-extension://");
+    let ext = !origin.is_empty() && ours(&origin, &platform::addon_ids(&platform::data_dir().join("browser-addon")));
     let body = serde_json::from_slice::<Incoming>(&buf[cut..cut + len]);
     if line.starts_with("GET /ping ") {
         let o = e.opts();
@@ -276,6 +276,11 @@ fn handle(e: &Arc<Engine>, mut s: TcpStream) -> std::io::Result<()> {
         Err(_) => reply(&mut s, 400, "{}"),
     }
 }
+/// Whether a request comes from our own add-on and no other. Chromium browsers name an unpacked
+/// add-on after its folder and send that name as the origin of its posts.
+fn ours(origin: &str, ids: &[String]) -> bool {
+    origin.strip_prefix("chrome-extension://").is_some_and(|o| ids.iter().any(|id| id == o))
+}
 fn reply(s: &mut TcpStream, code: u16, body: &str) -> std::io::Result<()> {
     write!(s, "HTTP/1.1 {code} X\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len())
 }
@@ -311,5 +316,63 @@ pub fn accept(e: &Arc<Engine>, i: Incoming) {
     if i.show {
         platform::show(true);
         e.push(Ev::Show);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn only_our_addon() {
+        let ids = ["/x/browser-addon", "/src/browser-addon"].map(|d| platform::addon_id(std::path::Path::new(d))).to_vec();
+        let me = format!("chrome-extension://{}", ids[0]);
+        assert!(ours(&me, &ids) && ours(&format!("chrome-extension://{}", ids[1]), &ids));
+        for o in [
+            "chrome-extension://ngpampappnmepgilojfohadhhmbhlaek".to_string(), // another add-on
+            format!("moz-extension://{}", ids[0]),
+            "moz-extension://0d4c4f8e-9a1b-4c3d-8e2f-1a2b3c4d5e6f".into(),
+            "https://example.com".into(),
+            format!("https://{}", ids[0]),
+            "null".into(),
+            String::new(),
+            "chrome-extension://".into(),
+            format!("{me}.evil"),
+            format!("{me}/"),
+            me[..me.len() - 1].into(),
+            me.to_uppercase(),
+            format!(" {me}"),
+        ] {
+            assert!(!ours(&o, &ids), "{o:?}");
+        }
+        assert!(!ours(&me, &[]));
+    }
+    /// One request through the real handler; the answer.
+    fn call(e: &Arc<Engine>, req: &str) -> String {
+        let l = TcpListener::bind("127.0.0.1:0").unwrap();
+        let mut c = TcpStream::connect(l.local_addr().unwrap()).unwrap();
+        c.write_all(req.as_bytes()).unwrap();
+        let _ = handle(e, l.accept().unwrap().0);
+        let mut r = String::new();
+        let _ = c.read_to_string(&mut r);
+        r
+    }
+    #[test]
+    fn routes_check_the_origin() {
+        let e = Engine::new(true);
+        let me = format!("chrome-extension://{}", platform::addon_ids(&platform::data_dir().join("browser-addon"))[0]);
+        let post = |path: &str, origin: &str, body: &str| {
+            let r = call(&e, &format!("POST {path} HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nOrigin: {origin}\r\nContent-Length: {}\r\n\r\n{body}", port(), body.len()));
+            r.split(' ').nth(1).unwrap_or("").to_string()
+        };
+        // ours gets past the check, then its empty link is turned away
+        assert_eq!(post("/add", &me, "{}"), "400");
+        assert_eq!(post("/video", &me, r#"{"url":"ftp://x"}"#), "400");
+        for o in ["chrome-extension://ngpampappnmepgilojfohadhhmbhlaek", "moz-extension://x", "https://example.com", ""] {
+            assert_eq!(post("/add", o, "{}"), "403", "{o:?}");
+            assert_eq!(post("/video", o, r#"{"url":"ftp://x"}"#), "403", "{o:?}");
+        }
+        // the program's own check and the add-on's ping carry no origin
+        let r = call(&e, &format!("GET /ping HTTP/1.1\r\nHost: 127.0.0.1:{}\r\n\r\n", port()));
+        assert!(r.starts_with("HTTP/1.1 200") && r.contains("pelican-down-ok"));
     }
 }

@@ -721,6 +721,15 @@ pub fn addon_id(dir: &Path) -> String {
     let b: Vec<u8> = if cfg!(windows) { dir.to_string_lossy().encode_utf16().flat_map(u16::to_le_bytes).collect() } else { dir.to_string_lossy().as_bytes().to_vec() };
     sha2::Sha256::digest(b)[..16].iter().flat_map(|x| [x >> 4, x & 15]).map(|x| (b'a' + x) as char).collect()
 }
+/// Ids of our add-on: the one in `dir`, and one in a source checkout above the program.
+/// The browser link and the local server let in these and no others.
+pub fn addon_ids(dir: &Path) -> Vec<String> {
+    let mut dirs = vec![dir.to_path_buf()];
+    if let Ok(exe) = std::env::current_exe() {
+        dirs.extend(exe.ancestors().skip(1).map(|p| p.join("browser-addon")).filter(|p| p.join("manifest.json").exists()));
+    }
+    dirs.iter().map(|d| addon_id(d)).collect()
+}
 /// Lets the add-on in this folder (and only that) start the program.
 pub fn register_host(dir: &Path) {
     // tests use their own name, never the person's entry
@@ -730,9 +739,7 @@ pub fn register_host(dir: &Path) {
     }
     let name = test.unwrap_or("io.github.myominnoo.pelican_down.link".into());
     let Ok(exe) = std::env::current_exe() else { return };
-    let mut dirs = vec![dir.to_path_buf()];
-    dirs.extend(exe.ancestors().skip(1).map(|p| p.join("browser-addon")).filter(|p| p.join("manifest.json").exists()));
-    let who: Vec<String> = dirs.iter().map(|d| format!("chrome-extension://{}/", addon_id(d))).collect();
+    let who: Vec<String> = addon_ids(dir).iter().map(|id| format!("chrome-extension://{id}/")).collect();
     let j = serde_json::json!({"name": name, "description": "Starts Pelican Down", "path": exe, "type": "stdio", "allowed_origins": who});
     let file = data_dir().join("native-host.json");
     if std::fs::write(&file, j.to_string()).is_err() {
