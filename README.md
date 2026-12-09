@@ -13,17 +13,17 @@
 <p align="center">
   <img alt="100% Rust" src="https://img.shields.io/badge/100%25-Rust-b7410e?style=flat-square&logo=rust">
   <img alt="Windows · macOS · Linux" src="https://img.shields.io/badge/Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-native-2d81ff?style=flat-square">
-  <a href="https://github.com/myominnoo/pelican-down/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/myominnoo/pelican-down?style=flat-square&label=release&color=3a3a3a"></a>
-  <a href="https://github.com/myominnoo/pelican-down/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/myominnoo/pelican-down/ci.yml?branch=main&style=flat-square&label=CI"></a>
+  <a href="https://github.com/siftullah/pelican-down/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/siftullah/pelican-down?style=flat-square&label=release&color=3a3a3a"></a>
+  <a href="https://github.com/siftullah/pelican-down/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/siftullah/pelican-down/ci.yml?branch=main&style=flat-square&label=CI"></a>
 </p>
 
 <p align="center">
-  <a href="https://myominnoo.github.io/pelican-down/"><img alt="Visit the website" src="https://img.shields.io/badge/Visit%20the%20website-1f6feb?style=for-the-badge&logo=githubpages&logoColor=white" height="40"></a>
+  <a href="https://siftullah.github.io/pelican-down/"><img alt="Visit the website" src="https://img.shields.io/badge/Visit%20the%20website-1f6feb?style=for-the-badge&logo=githubpages&logoColor=white" height="40"></a>
 </p>
 
 <p align="center">
   <a href="#downloads"><b>Download Pelican Down</b></a> ·
-  <a href="https://myominnoo.github.io/pelican-down/">Website</a> ·
+  <a href="https://siftullah.github.io/pelican-down/">Website</a> ·
   <a href="#the-pelican-suite">The Pelican Suite</a>
 </p>
 
@@ -144,20 +144,36 @@ Pelican Down anyway (both can be changed in Settings).
 
 Over a video on a web page, a small bar offers **Download this video** with every quality it
 finds. Plain video files and lists are joined by Pelican Down itself; sites such as YouTube need
-the **video helper** (yt-dlp, with ffmpeg and Deno). Turn on **Install and update automatically**
-in Settings, or press **Install now**.
+the **video helper** (yt-dlp, with ffmpeg and Deno). Pelican Down installs it by itself in the
+background and checks once a day for a newer yt-dlp. To turn that off, open the **Browser add-on**
+window and, under **Video helper**, turn off **Install and update automatically**; **Install now**
+installs it then.
 
 The list is ready before you click: Pelican Down starts reading a video's versions as soon as
 the add-on finds the video (or after 1, 3 or 5 seconds of playing; Settings, General,
 **Start preparing**), and remembers them for half an hour.
 
-Each part of the helper comes from its makers and is kept only when it matches the checksum
-published beside it:
+Each part of the helper comes from its makers, over https only, and is kept only when it matches
+the checksum published beside it. Pelican Down also checks who published it:
+
+- **yt-dlp**, on every system: its list of checksums must carry yt-dlp's signature, checked
+  against yt-dlp's signing key inside Pelican Down (fingerprint
+  `AC0C BBE6 848D 6A87 3464 AF4E 57CF 6593 3B5A 7581`). The list, its signature and the program
+  come from the same release; the daily update is checked the same way. The new copy must also
+  tell its version, and one older than the copy installed (or than 2026.12.06) is refused, so an
+  old signed release cannot pass for the latest.
+- **Deno and ffmpeg on macOS**: their Apple Developer ID signatures, by Deno Land Inc.
+  (`2H4KBF436B`) and Martin Riedl (`KU3N25YGLU`), who builds ffmpeg for Macs; ffmpeg's download
+  must stay on his server.
+- **Deno and ffmpeg on Windows and Linux**: the checksum only.
+
+A part that fails a check is not installed or updated, and Pelican Down stops there until it
+tries again; the parts already in place, such as a yt-dlp installed before, stay and keep working.
 
 | | yt-dlp | ffmpeg | Deno |
 |---|---|---|---|
 | Windows | yt-dlp.exe | yt-dlp's FFmpeg builds | Deno (x64) |
-| macOS | yt-dlp_macos | martin-riedl.de builds (Apple silicon or Intel) | Deno (Apple silicon or Intel) |
+| macOS | yt-dlp_macos | martin-riedl.de builds (Apple silicon, or Intel release builds) | Deno (Apple silicon or Intel) |
 | Linux | yt-dlp_linux (x86_64 or arm64) | yt-dlp's FFmpeg builds | Deno (x86_64 or arm64) |
 
 > [!NOTE]
@@ -178,13 +194,13 @@ published beside it:
 
 Settings and download lists live in `%APPDATA%\PelicanDown` (Windows),
 `~/Library/Application Support/Pelican Down` (macOS) or `~/.local/share/pelican-down` (Linux).
-Installations from before the rename keep using their previous data folder. A `portable.txt` file
-beside the program keeps everything in a `PelicanDownData` folder next to it instead.
+A `portable.txt` file beside the program keeps everything in a `PelicanDownData` folder next to it
+instead.
 
 ## Downloads
 
-Get the latest release from the [Releases page](https://github.com/myominnoo/pelican-down/releases/latest)
-or the [website](https://myominnoo.github.io/pelican-down/), which picks the right file for your computer.
+Get the latest release from the [Releases page](https://github.com/siftullah/pelican-down/releases/latest)
+or the [website](https://siftullah.github.io/pelican-down/), which picks the right file for your computer.
 
 ### Windows
 
@@ -227,7 +243,7 @@ sudo apt-get install libgtk-3-dev libxkbcommon-dev libxcb-render0-dev libxcb-sha
 Then:
 
 ```sh
-git clone https://github.com/myominnoo/pelican-down && cd pelican-down
+git clone https://github.com/siftullah/pelican-down && cd pelican-down
 cargo run --release        # the app
 cargo test                 # the tests
 ```
@@ -258,7 +274,7 @@ Windows, macOS and Linux and publishes them on the Releases page.
 
 The website lives in [`website/`](website/) (plain HTML, CSS and a little JavaScript; nothing to
 build). It follows the ArtCraft apps pages' look, with scroll animations that stop when the
-system asks for less motion. The Website workflow publishes it to [GitHub Pages](https://myominnoo.github.io/pelican-down/)
+system asks for less motion. The Website workflow publishes it to [GitHub Pages](https://siftullah.github.io/pelican-down/)
 whenever it changes on `main`.
 
 <p align="center">
@@ -275,7 +291,7 @@ whenever it changes on `main`.
 > - **Not yet:** signed and notarized macOS builds, signed Windows builds, ARM Linux packages in
 >   releases, the add-on in the Chrome Web Store.
 
-Please [open an issue](https://github.com/myominnoo/pelican-down/issues) when something doesn't work.
+Please [open an issue](https://github.com/siftullah/pelican-down/issues) when something doesn't work.
 
 ---
 
@@ -286,7 +302,7 @@ Four apps with one look: engraved ivory-and-black pelicans on saturated tiles.
 | | App | What it's for | Status |
 |:-:|---|---|---|
 | <img src="website/assets/pelican-launcher.png" alt="" width="40" height="40"> | **Pelican Launcher** | Installs and updates every Pelican app | Planned |
-| <img src="website/assets/pelican-down.png" alt="" width="40" height="40"> | **Pelican Down** | Download manager | [Available](https://github.com/myominnoo/pelican-down/releases/latest) |
+| <img src="website/assets/pelican-down.png" alt="" width="40" height="40"> | **Pelican Down** | Download manager | [Available](https://github.com/siftullah/pelican-down/releases/latest) |
 | <img src="website/assets/pelican-stats.png" alt="" width="40" height="40"> | **Pelican Stats** | Statistical analysis | Planned |
 | <img src="website/assets/pelican-field.png" alt="" width="40" height="40"> | **Pelican Field** | Forms and field data collection | Planned |
 
@@ -301,10 +317,11 @@ carries the [Figtree](https://github.com/erikdkennedy/figtree) and
 [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) fonts, both under the SIL Open Font
 License ([`assets/fonts/`](assets/fonts/)).
 
-The website in [`website/`](website/) follows the shared design of
-[myominnoo.github.io](https://myominnoo.github.io/). Design copied from myominnoo.github.io at commit 60eb55e, 2026-12-06.
-It carries the Archivo, Inter and Geist Mono fonts (SIL Open Font License) in `website/assets/fonts/`.
+The website in [`website/`](website/) carries the Archivo, Inter and Geist Mono fonts (SIL Open
+Font License) in `website/assets/fonts/`.
 Smooth scrolling uses [Lenis](https://github.com/darkroomengineering/lenis) 1.3.30 (MIT licence) in `website/vendor/`.
+
+Pelican Down was originally written by Myo Minn Oo.
 
 <p align="center">
   <img src="browser-addon/icon48.png" alt="" width="28"><br>

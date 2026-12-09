@@ -4,7 +4,7 @@
 <dict>
   <key>CFBundleName</key><string>Pelican Down</string>
   <key>CFBundleDisplayName</key><string>Pelican Down</string>
-  <key>CFBundleIdentifier</key><string>io.github.myominnoo.pelican-down</string>
+  <key>CFBundleIdentifier</key><string>io.github.siftullah.pelican-down</string>
   <key>CFBundleExecutable</key><string>pelican-down</string>
   <key>CFBundleIconFile</key><string>pelican-down.icns</string>
   <key>CFBundlePackageType</key><string>APPL</string>

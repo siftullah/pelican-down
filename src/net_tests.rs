@@ -63,6 +63,19 @@ fn http_proxy() {
     assert_eq!(log.lock().unwrap().len(), n);
 }
 #[test]
+fn helper_https_only() {
+    let (port, log) = serve(|mut s, g| http(&mut s, g));
+    let o = Options { proxy: ProxyMode::None, ..Default::default() };
+    let url = format!("http://127.0.0.1:{port}/a.bin");
+    // the person's own downloads may be plain http, the video helper's may not
+    assert_eq!(read(&o, &url).unwrap(), BODY);
+    for follow in [true, false] {
+        let e = helper_client(&o, follow).unwrap().get(&url).send().unwrap_err();
+        assert!(e.is_builder(), "{e}");
+    }
+    assert_eq!(log.lock().unwrap().len(), 1);
+}
+#[test]
 fn socks_proxy() {
     let (port, log) = serve(|mut s, g| {
         let mut b = [0u8; 2];

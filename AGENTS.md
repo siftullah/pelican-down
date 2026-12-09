@@ -16,11 +16,9 @@ When a task is finished, always commit the work and push it to `origin` on the c
 
 ## Reference projects
 
-Saved for future reference; read them for the Pelican Suite's look, website and launcher plans
-(they are local copies, read-only):
-
-- Craft Anything: `/Users/myominnoo/Documents/References/craft-anything-main`
-- ArtCraft Launcher: `/Users/myominnoo/Documents/References/craft-launcher-main`
+The Pelican Suite's look, website and launcher plans draw on two outside projects, Craft Anything
+and ArtCraft Launcher. No local copies are kept; the Craft Anything design notes are in this
+repository (see "App look" below).
 
 The website in `website/` follows the ArtCraft apps pages (https://getartcraft.com/apps):
 near-black `#121316` or warm paper `#f2f1ee`, square edges, Archivo for headlines with one word

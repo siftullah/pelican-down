@@ -32,10 +32,6 @@ pub const KEEP_RUNNING: &str = if cfg!(windows) {
 /// The system's name, for labels.
 pub const OS: &str = if cfg!(windows) { "Windows" } else if cfg!(target_os = "macos") { "macOS" } else { "Linux" };
 
-fn current_or_legacy(current: PathBuf, legacy: PathBuf) -> PathBuf {
-    if current.exists() || !legacy.exists() { current } else { legacy }
-}
-
 pub fn data_dir() -> PathBuf {
     if let Some(p) = std::env::var_os("PELICAN_DOWN_HOME") {
         return PathBuf::from(p);
@@ -43,21 +39,21 @@ pub fn data_dir() -> PathBuf {
     // portable.txt beside the program keeps everything in a folder next to it
     if let Some(dir) = std::env::current_exe().ok().and_then(|p| p.parent().map(PathBuf::from)) {
         if dir.join("portable.txt").is_file() {
-            return current_or_legacy(dir.join("PelicanDownData"), dir.join("PDMData"));
+            return dir.join("PelicanDownData");
         }
     }
     let home = || std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."));
     if cfg!(windows) {
         let base = std::env::var_os("APPDATA").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."));
-        current_or_legacy(base.join("PelicanDown"), base.join("ParallelDownloadManager"))
+        base.join("PelicanDown")
     } else if cfg!(target_os = "macos") {
-        current_or_legacy(home().join("Library/Application Support/Pelican Down"), home().join("Library/Application Support/ParallelDownloadManager"))
+        home().join("Library/Application Support/Pelican Down")
     } else {
         let base = std::env::var_os("XDG_DATA_HOME")
             .map(PathBuf::from)
             .filter(|p| p.is_absolute())
             .unwrap_or_else(|| home().join(".local/share"));
-        current_or_legacy(base.join("pelican-down"), base.join("pdm"))
+        base.join("pelican-down")
     }
 }
 
@@ -140,7 +136,7 @@ fn secret_key() -> Option<Vec<u8>> {
             let value = String::from_utf8_lossy(&o.stdout).trim().to_string();
             (o.status.success() && value.len() == 64).then_some(value)
         };
-        let k = get("PelicanDown").or_else(|| get("ParallelDownloadManager")).or_else(|| {
+        let k = get("PelicanDown").or_else(|| {
             let k = fresh()?;
             let ok = Command::new("security").args(["add-generic-password", "-U", "-s", "PelicanDown", "-a", "passwords", "-w", &k]).status().ok()?.success();
             ok.then_some(k)
@@ -513,34 +509,19 @@ pub fn hang_up() {
 fn login_item() -> PathBuf {
     let home = PathBuf::from(std::env::var_os("HOME").unwrap_or_default());
     if cfg!(target_os = "macos") {
-        home.join("Library/LaunchAgents/io.github.myominnoo.pelican-down.plist")
+        home.join("Library/LaunchAgents/io.github.siftullah.pelican-down.plist")
     } else {
         std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from).filter(|p| p.is_absolute()).unwrap_or(home.join(".config")).join("autostart/pelican-down.desktop")
-    }
-}
-#[cfg(not(windows))]
-fn legacy_login_item() -> PathBuf {
-    let home = PathBuf::from(std::env::var_os("HOME").unwrap_or_default());
-    if cfg!(target_os = "macos") {
-        home.join("Library/LaunchAgents/com.paralleldm.pdm.plist")
-    } else {
-        std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from).filter(|p| p.is_absolute()).unwrap_or(home.join(".config")).join("autostart/pdm.desktop")
     }
 }
 /// The command that starts the program at login, if any.
 pub fn startup() -> Option<String> {
     #[cfg(not(windows))]
-    return std::fs::read_to_string(login_item()).or_else(|_| std::fs::read_to_string(legacy_login_item())).ok();
+    return std::fs::read_to_string(login_item()).ok();
     #[cfg(windows)]
     {
-        for name in ["PelicanDown", "ParallelDownloadManager"] {
-            if let Ok(o) = quiet(Command::new("reg").args(["query", r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run", "/v", name])).output() {
-                if o.status.success() {
-                    return Some(String::from_utf8_lossy(&o.stdout).to_string());
-                }
-            }
-        }
-        None
+        let o = quiet(Command::new("reg").args(["query", r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run", "/v", "PelicanDown"])).output().ok()?;
+        o.status.success().then(|| String::from_utf8_lossy(&o.stdout).to_string())
     }
 }
 pub fn set_startup(exe: Option<&Path>) {
@@ -550,12 +531,11 @@ pub fn set_startup(exe: Option<&Path>) {
         match exe {
             None => {
                 let _ = std::fs::remove_file(&f);
-                let _ = std::fs::remove_file(legacy_login_item());
             }
             Some(exe) => {
                 let x = |s: &str| s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
                 let t = if cfg!(target_os = "macos") {
-                    format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\"><dict>\n<key>Label</key><string>io.github.myominnoo.pelican-down</string>\n<key>ProgramArguments</key><array><string>{}</string><string>/tray</string></array>\n<key>RunAtLoad</key><true/>\n</dict></plist>\n", x(&exe.to_string_lossy()))
+                    format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\"><dict>\n<key>Label</key><string>io.github.siftullah.pelican-down</string>\n<key>ProgramArguments</key><array><string>{}</string><string>/tray</string></array>\n<key>RunAtLoad</key><true/>\n</dict></plist>\n", x(&exe.to_string_lossy()))
                 } else {
                     format!("[Desktop Entry]\nType=Application\nName={TITLE}\nExec=\"{}\" /tray\nIcon=pelican-down\nX-GNOME-Autostart-enabled=true\n", exe.display())
                 };
@@ -563,7 +543,6 @@ pub fn set_startup(exe: Option<&Path>) {
                     let _ = std::fs::create_dir_all(d);
                 }
                 let _ = std::fs::write(&f, t);
-                let _ = std::fs::remove_file(legacy_login_item());
             }
         }
     }
@@ -577,7 +556,6 @@ pub fn set_startup(exe: Option<&Path>) {
             c.args(["delete", key, "/v", "PelicanDown", "/f"]);
         }
         let _ = quiet(&mut c).spawn();
-        let _ = quiet(Command::new("reg").args(["delete", key, "/v", "ParallelDownloadManager", "/f"])).spawn();
     }
 }
 /// Tells Windows the file came from the internet, so its own safety checks apply.
@@ -721,6 +699,15 @@ pub fn addon_id(dir: &Path) -> String {
     let b: Vec<u8> = if cfg!(windows) { dir.to_string_lossy().encode_utf16().flat_map(u16::to_le_bytes).collect() } else { dir.to_string_lossy().as_bytes().to_vec() };
     sha2::Sha256::digest(b)[..16].iter().flat_map(|x| [x >> 4, x & 15]).map(|x| (b'a' + x) as char).collect()
 }
+/// Ids of our add-on: the one in `dir`, and one in a source checkout above the program.
+/// The browser link and the local server let in these and no others.
+pub fn addon_ids(dir: &Path) -> Vec<String> {
+    let mut dirs = vec![dir.to_path_buf()];
+    if let Ok(exe) = std::env::current_exe() {
+        dirs.extend(exe.ancestors().skip(1).map(|p| p.join("browser-addon")).filter(|p| p.join("manifest.json").exists()));
+    }
+    dirs.iter().map(|d| addon_id(d)).collect()
+}
 /// Lets the add-on in this folder (and only that) start the program.
 pub fn register_host(dir: &Path) {
     // tests use their own name, never the person's entry
@@ -728,11 +715,9 @@ pub fn register_host(dir: &Path) {
     if std::env::var_os("PELICAN_DOWN_HOME").is_some() && test.is_none() {
         return;
     }
-    let name = test.unwrap_or("io.github.myominnoo.pelican_down.link".into());
+    let name = test.unwrap_or("io.github.siftullah.pelican_down.link".into());
     let Ok(exe) = std::env::current_exe() else { return };
-    let mut dirs = vec![dir.to_path_buf()];
-    dirs.extend(exe.ancestors().skip(1).map(|p| p.join("browser-addon")).filter(|p| p.join("manifest.json").exists()));
-    let who: Vec<String> = dirs.iter().map(|d| format!("chrome-extension://{}/", addon_id(d))).collect();
+    let who: Vec<String> = addon_ids(dir).iter().map(|id| format!("chrome-extension://{id}/")).collect();
     let j = serde_json::json!({"name": name, "description": "Starts Pelican Down", "path": exe, "type": "stdio", "allowed_origins": who});
     let file = data_dir().join("native-host.json");
     if std::fs::write(&file, j.to_string()).is_err() {
@@ -761,15 +746,6 @@ fn host_dirs() -> Vec<PathBuf> {
         (std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from).filter(|p| p.is_absolute()).unwrap_or(home.join(".config")), &["google-chrome", "microsoft-edge", "chromium", "BraveSoftware/Brave-Browser", "vivaldi"])
     };
     names.iter().map(|n| base.join(n).join("NativeMessagingHosts")).collect()
-}
-/// Points the browser entry at `new` when it starts the program file `old`.
-pub fn move_host(old: &Path, new: &Path) {
-    let file = data_dir().join("native-host.json");
-    let Some(mut j) = std::fs::read(&file).ok().and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok()) else { return };
-    if j["path"].as_str().map(Path::new) == Some(old) {
-        j["path"] = serde_json::json!(new);
-        let _ = std::fs::write(&file, j.to_string());
-    }
 }
 /// Takes the browser entry away again, when it starts this program file.
 pub fn unregister_host(exe: &Path) {

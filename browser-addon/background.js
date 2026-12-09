@@ -1,5 +1,5 @@
 const APP = "http://127.0.0.1:41777";
-const HOST = "io.github.myominnoo.pelican_down.link";
+const HOST = "io.github.siftullah.pelican_down.link";
 let keys = { name: "", at: 0 };
 
 const VERSION = chrome.runtime.getManifest().version;

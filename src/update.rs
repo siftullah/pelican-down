@@ -11,10 +11,10 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-const API: &str = "https://api.github.com/repos/myominnoo/pelican-down/releases/latest";
-pub const PAGE: &str = "https://github.com/myominnoo/pelican-down/releases/latest";
+const API: &str = "https://api.github.com/repos/siftullah/pelican-down/releases/latest";
+pub const PAGE: &str = "https://github.com/siftullah/pelican-down/releases/latest";
 /// Pelican Down's website.
-pub const SITE: &str = "https://myominnoo.github.io/pelican-down/";
+pub const SITE: &str = "https://siftullah.github.io/pelican-down/";
 
 #[derive(Clone, Default)]
 pub struct Release {

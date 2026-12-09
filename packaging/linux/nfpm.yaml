@@ -11,7 +11,7 @@ description: |-
   Splits each file into parallel parts, resumes broken downloads, keeps queues
   and categories, takes downloads from Chrome and Edge through its add-on, and
   saves videos with an automatically installed helper (yt-dlp, ffmpeg, Deno).
-homepage: https://myominnoo.github.io/pelican-down/
+homepage: https://siftullah.github.io/pelican-down/
 contents:
   - src: ${STAGE}/usr/
     dst: /usr/

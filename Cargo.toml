@@ -3,8 +3,8 @@ name = "pelican-down"
 version = "1.4.3"
 edition = "2021"
 description = "Pelican Down: a fast download manager for Windows, macOS and Linux that splits each file into parallel parts, with a Chrome/Edge add-on and a video helper."
-repository = "https://github.com/myominnoo/pelican-down"
-homepage = "https://myominnoo.github.io/pelican-down/"
+repository = "https://github.com/siftullah/pelican-down"
+homepage = "https://siftullah.github.io/pelican-down/"
 readme = "README.md"
 keywords = ["download-manager", "downloader", "egui", "yt-dlp", "desktop"]
 categories = ["network-programming", "gui"]
@@ -20,11 +20,13 @@ url = "2"
 regex = "1"
 rfd = "0.15"
 image = { version = "0.25", default-features = false, features = ["png"] }
-suppaftp = "6"
+suppaftp = "10.0.2"
 arboard = "3"
 percent-encoding = "2"
 getrandom = "0.3"
 sha2 = "0.10"
+# checks the signature on yt-dlp's checksum list (already used by the TLS library)
+ring = "0.17"
 # the tray (Windows), menu bar (macOS) or panel (Linux) icon
 tray-icon = { version = "0.19", default-features = false }
 

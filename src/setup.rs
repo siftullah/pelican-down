@@ -11,8 +11,6 @@ use std::time::Duration;
 
 const NAME: &str = "Pelican Down";
 const EXE: &str = "pelican-down.exe";
-/// The name older versions installed under; replaced on install, removed on uninstall.
-const OLD_EXES: [&str; 2] = ["pdm.exe", "parallel-download-manager.exe"];
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum Job {
@@ -133,16 +131,6 @@ fn install(desktop: bool) -> Result<(), String> {
     if test_root().is_none() && platform::startup().is_some() {
         platform::set_startup(Some(&exe));
     }
-    // copies under old names go; the browser link follows the new one
-    for name in OLD_EXES {
-        let old = dir.join(name);
-        if old.exists() {
-            if test_root().is_none() {
-                platform::move_host(&old, &exe);
-            }
-            let _ = std::fs::remove_file(&old);
-        }
-    }
     Ok(())
 }
 
@@ -174,7 +162,7 @@ fn uninstall(data: bool) -> Result<(), String> {
         use std::os::windows::process::CommandExt;
         let f = |n: &str| dir.join(n).display().to_string();
         let mut c = Command::new("cmd");
-        c.current_dir(std::env::temp_dir()).raw_arg(format!("/S /C \"ping -n 4 127.0.0.1 >nul & del /q \"{}\" \"{}\" \"{}\" \"{}\" & rmdir \"{}\"\"", f(EXE), f(OLD_EXES[0]), f(OLD_EXES[1]), f("pelican-down.ico"), dir.display()));
+        c.current_dir(std::env::temp_dir()).raw_arg(format!("/S /C \"ping -n 4 127.0.0.1 >nul & del /q \"{}\" \"{}\" & rmdir \"{}\"\"", f(EXE), f("pelican-down.ico"), dir.display()));
         platform::quiet(&mut c).spawn().map_err(|e| e.to_string())?;
     }
     Ok(())

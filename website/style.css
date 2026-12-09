@@ -1,12 +1,11 @@
-/* Design copied from myominnoo.github.io (docs/design-system.md, tokens.css, base.css), commit 60eb55e, 2026-12-06.
-   Square corners. 1px hairlines. No shadows. One accent color.
+/* Square corners. 1px hairlines. No shadows. One accent color.
    --accent is for shapes. --accent-ink is for blue text and focus rings. */
 
 @font-face { font-family: "Archivo Variable"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("assets/fonts/archivo-latin-wght-normal.woff2") format("woff2-variations") }
 @font-face { font-family: "Inter Variable"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("assets/fonts/inter-latin-wght-normal.woff2") format("woff2-variations") }
 @font-face { font-family: "Geist Mono Variable"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("assets/fonts/geist-mono-latin-wght-normal.woff2") format("woff2-variations") }
 
-/* ---- Tokens (from tokens.css) ---- */
+/* ---- Tokens ---- */
 :root {
   color-scheme: light;
   --bg: #f2f1ee;
@@ -77,7 +76,7 @@
   :root { --size-h1: 3.75rem; --pad-x: 2.5rem; --pad-y: 5rem }
 }
 
-/* ---- Base (from base.css) ---- */
+/* ---- Base ---- */
 *, *::before, *::after { box-sizing: border-box }
 html { background: var(--bg); overflow-x: clip; scroll-behavior: smooth }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 400 var(--size-body)/1.5 var(--font-body); -webkit-font-smoothing: antialiased; overflow-x: clip }
@@ -266,7 +265,7 @@ main > .section:first-child { border-top: 0 }
 .site-footer .inner { max-width: var(--container); margin: 0 auto; padding: var(--pad-y) var(--pad-x) }
 .sitemap { display: grid; grid-template-columns: 1fr; gap: var(--space-6) }
 @media (min-width: 40rem) { .sitemap { grid-template-columns: repeat(2, 1fr) } }
-@media (min-width: 64rem) { .sitemap { grid-template-columns: 1.4fr 1.2fr 1fr 1fr } }
+@media (min-width: 64rem) { .sitemap { grid-template-columns: 1.4fr 1.2fr 1fr } }
 .sitemap .head { margin: 0 0 var(--space-3) }
 .sitemap .head a { color: var(--ink); text-decoration: none }
 .sitemap ul { margin: 0; padding: 0; list-style: none }
@@ -312,7 +311,7 @@ main > .section:first-child { border-top: 0 }
   h1, h2, h3 { break-after: avoid }
 }
 
-/* ---- Ruler (from Ruler.astro, myominnoo.github.io commit 60eb55e) ----
+/* ---- Ruler ----
    A fixed strip on the right edge, 60px wide, from 1024px, only with a real hover.
    Rest and scroll: page scale. Hover: screen scale. Hidden in print. */
 .ruler { position: fixed; top: 0; right: 0; bottom: 0; z-index: 25; display: none; width: 60px; overflow: hidden; cursor: crosshair; font-family: var(--font-mono); font-size: 9px; letter-spacing: .08em; touch-action: none }

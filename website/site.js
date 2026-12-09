@@ -21,7 +21,7 @@
     document.querySelectorAll(`.row[data-os="${os}"]`).forEach(r => r.classList.add("mine"));
   }
 
-  fetch("https://api.github.com/repos/myominnoo/pelican-down/releases/latest", { headers: { Accept: "application/vnd.github+json" } })
+  fetch("https://api.github.com/repos/siftullah/pelican-down/releases/latest", { headers: { Accept: "application/vnd.github+json" } })
     .then(r => (r.ok ? r.json() : Promise.reject(r.status)))
     .then(rel => {
       const url = kind => (rel.assets || []).find(a => pick[kind](a.name))?.browser_download_url;
@@ -74,7 +74,7 @@
   });
 })();
 
-// Motion, as in the shared design (docs/design-system.md, section 6). Every part has a fallback:
+// Motion. Every part has a fallback:
 // with reduced motion, or without script, the page is complete and nothing is hidden.
 (() => {
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;

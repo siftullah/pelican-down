@@ -1,5 +1,23 @@
 # Changes
 
+## Not released yet
+
+- Video helper: on every system, yt-dlp's list of checksums must carry yt-dlp's own signature
+  (checked against its signing key, built in), and the list, signature and program all come from
+  the same release, for the first install and the daily update alike. A yt-dlp older than the one
+  installed (or than 2026.12.06) is refused, so an old signed release cannot pass for the latest.
+  On macOS, Deno and ffmpeg must also carry their makers' Apple Developer ID signatures, and
+  ffmpeg's download must stay on its builder's server; on Windows and Linux they are checked
+  against their published checksums, as before. A part that fails a check is not installed or
+  updated; parts already in place, such as an installed yt-dlp, keep working.
+- Video helper: a program in a downloaded package must be a plain file inside it; a link to a
+  file elsewhere is refused before anything is changed.
+- Video helper: its files and the addresses they lead to are fetched over https only. Your own
+  downloads are unchanged.
+- macOS: installing ffmpeg no longer fails about half the time (its download address is now read
+  in a way the builder's server always answers). Intel Macs get the builder's current release
+  builds instead of an old snapshot.
+
 ## 1.4.3
 
 - Title bar: slimmer (34 instead of 42), with slim buttons, switches and icons and an even 8-point gap between them, the logo, Browser add-on, the divider and the page title. The same controls elsewhere keep their size.
@@ -108,7 +126,7 @@
 
 ### Website
 - About and Settings > General > Updates link to the website,
-  https://myominnoo.github.io/pelican-down/, which is also the homepage in the packages.
+  https://siftullah.github.io/pelican-down/, which is also the homepage in the packages.
 
 ### All systems
 - macOS and Linux: the window comes to the front when a link arrives from the browser or the

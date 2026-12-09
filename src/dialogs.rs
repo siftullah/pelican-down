@@ -640,7 +640,7 @@ impl App {
                 if !line.is_empty() {
                     ui.add(Label::new(line).wrap());
                 }
-                ui.hyperlink_to("myominnoo.github.io/pelican-down", crate::update::SITE);
+                ui.hyperlink_to("siftullah.github.io/pelican-down", crate::update::SITE);
                 if s.checking || crate::update::busy() {
                     ui.ctx().request_repaint_after(std::time::Duration::from_millis(300));
                 }

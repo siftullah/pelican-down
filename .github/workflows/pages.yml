@@ -1,4 +1,4 @@
-# Publishes website/ to GitHub Pages (https://myominnoo.github.io/pelican-down/)
+# Publishes website/ to GitHub Pages (https://siftullah.github.io/pelican-down/)
 # whenever it changes on main, or by hand from the Actions tab.
 # Upload and deploy are separate jobs (GitHub's recommended layout): deploying in the same job
 # right after the upload sometimes can't find the uploaded files yet.

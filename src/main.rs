@@ -8,6 +8,7 @@ mod helper;
 mod look;
 mod model;
 mod net;
+mod openpgp;
 mod platform;
 mod server;
 mod setup;
