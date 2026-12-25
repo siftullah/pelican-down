@@ -147,6 +147,7 @@ impl App {
                     });
                 });
             });
+            switch_row(ui, &mut o.insta_sign_in, "Use my browser's sign-in for Instagram videos");
             switch_row(ui, &mut o.link_menu, "Show the command in the right-click menu");
         });
         card(ui, |ui| {

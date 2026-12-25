@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Pelican Down link",
   "short_name": "Pelican Down",
-  "version": "2.12",
+  "version": "2.13",
   "minimum_chrome_version": "111",
   "description": "Sends downloads and videos to Pelican Down on this computer.",
   "permissions": [

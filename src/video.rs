@@ -122,9 +122,10 @@ fn is_instagram(page: &str) -> bool {
     url::Url::parse(page).is_ok_and(|u| u.domain().is_some_and(|d| d == "instagram.com" || d.ends_with(".instagram.com")))
 }
 /// The first enabled capture browser whose sign-in the helper may borrow, with the name
-/// to show the person. Only for Instagram, and only when the helper asked for a sign-in.
+/// to show the person. Only for Instagram, only when the helper asked for a sign-in, and
+/// only when the person turned this on in Settings (it is off at first).
 fn cookie_browser(o: &Options, page: &str) -> Option<(&'static str, &'static str)> {
-    if !is_instagram(page) {
+    if !o.insta_sign_in || !is_instagram(page) {
         return None;
     }
     o.browsers.iter().filter(|(_, on)| *on).find_map(|(name, _)| match name.as_str() {
@@ -140,6 +141,14 @@ fn cookie_browser(o: &Options, page: &str) -> Option<(&'static str, &'static str
 fn login_error(t: &str) -> bool {
     let t = t.to_lowercase();
     t.contains("empty media response") || t.contains("--cookies") || t.contains("login required") || t.contains("authentication")
+}
+/// What to tell the person when a page asks for a sign-in that may not be borrowed.
+fn sign_in_hint(o: &Options, page: &str, e: String) -> String {
+    if !o.insta_sign_in && is_instagram(page) && login_error(&e) {
+        "Instagram asks for a sign-in. To use your browser's, turn on \"Use my browser's sign-in for Instagram videos\" in Settings, General.".into()
+    } else {
+        e
+    }
 }
 /// The helper starts programs of its own, so all of them have to go.
 fn end(c: &mut Child) {
@@ -206,7 +215,7 @@ fn look(o: &Options, page: &str) -> Result<Value, String> {
     match probe(o, page, None) {
         Ok(v) => Ok(v),
         Err(e) => {
-            let Some((b, label)) = cookie_browser(o, page).filter(|_| login_error(&e)) else { return Err(e) };
+            let Some((b, label)) = cookie_browser(o, page).filter(|_| login_error(&e)) else { return Err(sign_in_hint(o, page, e)) };
             probe(o, page, Some(b)).map_err(|_| format!("Instagram would not share this without a sign-in. Log in to Instagram in {label}, then try again."))
         }
     }
@@ -293,7 +302,7 @@ pub enum Got {
 }
 /// Fetches into `dir`. `step` gets the bytes that newly arrived, all bytes so
 /// far and the size of the whole, once known. Run again, it continues. A page
-/// that asks for a sign-in (Instagram) is tried once more with the browser's.
+/// that asks for a sign-in (Instagram) is tried once more with the browser's, if allowed.
 pub fn fetch(o: &Options, p: &Pick, dir: &Path, rate: u64, cancel: &AtomicBool, mut step: impl FnMut(u64, u64, Option<u64>)) -> Got {
     let borrowed = p.cookies.then(|| cookie_browser(o, &p.page)).flatten().map(|(b, _)| b);
     match fetch_with(o, p, dir, rate, cancel, &mut step, borrowed) {
@@ -302,7 +311,7 @@ pub fn fetch(o: &Options, p: &Pick, dir: &Path, rate: u64, cancel: &AtomicBool, 
                 Got::Failed(_) => Got::Failed(format!("Instagram would not share this without a sign-in. Log in to Instagram in {label}, then try again.")),
                 other => other,
             },
-            None => Got::Failed(e),
+            None => Got::Failed(sign_in_hint(o, &p.page, e)),
         },
         other => other,
     }
@@ -430,6 +439,15 @@ mod tests {
         assert!(!is_instagram("https://example.com/instagram"));
         assert!(!is_instagram("not a url"));
         let mut o = Options::default();
+        // off until the person turns it on, also for a link that says it needs the sign-in
+        let (post, asks) = ("https://www.instagram.com/p/x/", "Instagram sent an empty media response.");
+        assert!(!o.insta_sign_in);
+        assert_eq!(cookie_browser(&o, post), None);
+        assert!(sign_in_hint(&o, post, asks.into()).contains("Settings"));
+        assert_eq!(sign_in_hint(&o, "https://example.com/v", asks.into()), asks);
+        assert_eq!(sign_in_hint(&o, post, "No connection.".into()), "No connection.");
+        o.insta_sign_in = true;
+        assert_eq!(sign_in_hint(&o, post, asks.into()), asks);
         assert_eq!(cookie_browser(&o, "https://www.instagram.com/p/x/"), Some(("chrome", "Google Chrome")));
         o.browsers = vec![("Google Chrome".into(), false), ("Microsoft Edge".into(), true)];
         assert_eq!(cookie_browser(&o, "https://www.instagram.com/p/x/"), Some(("edge", "Microsoft Edge")));
@@ -442,7 +460,7 @@ mod tests {
     #[test]
     #[ignore]
     fn live_instagram() {
-        let o = Options::default();
+        let o = Options { insta_sign_in: true, ..Default::default() };
         // a public reel answers without a sign-in
         let v = look(&o, "https://www.instagram.com/reel/DaI91choaNb/").unwrap();
         assert!(v["rows"].as_array().is_some_and(|r| !r.is_empty()));

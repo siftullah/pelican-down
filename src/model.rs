@@ -230,6 +230,8 @@ pub struct Options {
     pub video_ready: bool,
     /// Seconds a video plays before its versions are read; 0 = as soon as the video is found.
     pub video_ready_after: u32,
+    /// Let the video helper read the browser's cookies when an Instagram post asks for a sign-in.
+    pub insta_sign_in: bool,
     pub helper_auto: bool,
     /// Look for a newer Pelican Down at the start and twice a day.
     pub update_check: bool,
@@ -278,7 +280,7 @@ impl Default for Options {
             sound_done: String::new(), sound_done_on: false, sound_fail: String::new(), sound_fail_on: false,
             sound_queue: String::new(), sound_queue_on: false, speed_on: false, speed_kb: 512, dark: true, theme: 0, font: 13.0, font_scale: 2, cols: [true; 8],
             browsers: ["Google Chrome", "Microsoft Edge", "Opera", "Other Chromium browsers"].iter().map(|b| (b.to_string(), true)).collect(),
-            prevent_key: "Alt".into(), force_key: "Ctrl".into(), link_menu: true, panels: true, video_ready: true, video_ready_after: 0, helper_auto: true, update_check: true, update_skip: String::new(), history: vec![], skip_addrs: String::new(), quota_warn: true, queue_panel: true, ignore_modified: false,
+            prevent_key: "Alt".into(), force_key: "Ctrl".into(), link_menu: true, panels: true, video_ready: true, video_ready_after: 0, insta_sign_in: false, helper_auto: true, update_check: true, update_skip: String::new(), history: vec![], skip_addrs: String::new(), quota_warn: true, queue_panel: true, ignore_modified: false,
             dup_link: 0, proxy_retry: true, proxy_script: String::new(), proxy_http: true, proxy_https: true, ftp_pasv: true,
             dial_on: false, dial_save: false, redial: 1, redial_wait: 30, sound_start: String::new(), sound_start_on: false,
             big_toolbar: true, show_categories: true, drop_target: false, simple: false, details: true,

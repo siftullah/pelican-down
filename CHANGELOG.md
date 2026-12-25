@@ -2,6 +2,13 @@
 
 ## Not released yet
 
+- Instagram: a post that asks for a sign-in can use your browser's. This is off until you turn on
+  **Use my browser's sign-in for Instagram videos** in Settings, General; without it, the app now
+  says that the post needs a sign-in. (Thanks to Jaskaran Singh.)
+- Browser add-on: on Instagram and Facebook, the menu on a video lists that video once, not every
+  piece of every video on the page. (Thanks to Jaskaran Singh.)
+- macOS: the video helper no longer brings up "Python.framework is damaged" again and again in a
+  copy downloaded with a browser. (Thanks to Jaskaran Singh.)
 - Video helper: on every system, yt-dlp's list of checksums must carry yt-dlp's own signature
   (checked against its signing key, built in), and the list, signature and program all come from
   the same release, for the first install and the daily update alike. A yt-dlp older than the one
