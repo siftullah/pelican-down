@@ -41,6 +41,7 @@ fn main() -> eframe::Result {
     let tray = args.iter().any(|a| a.eq_ignore_ascii_case("/tray"));
 
     if !demo {
+        platform::unquarantine_self();
         if !tray {
             server::replace_older();
         }

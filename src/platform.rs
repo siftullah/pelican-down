@@ -575,6 +575,27 @@ pub fn mark_from_web(p: &Path) {
     let _ = p;
 }
 
+/// The `.app` bundle this copy runs from, if any (the same lookup the updater uses).
+#[cfg(target_os = "macos")]
+fn app_bundle(exe: &Path) -> Option<PathBuf> {
+    exe.ancestors().find(|p| p.extension().is_some_and(|e| e == "app")).map(Path::to_path_buf)
+}
+
+/// Drops the browser's download mark from our own bundle (macOS). While the mark sits on
+/// the bundle, the system passes it to files our child processes bring into being: the
+/// bundled yt-dlp unpacks a Python.framework for every run, inherits the mark, and
+/// Gatekeeper refuses it as "damaged", on every retry. The updater already clears the
+/// mark on a staged update; this does the same for the copy the browser delivered.
+/// Best effort, and only ever our own bundle.
+pub fn unquarantine_self() {
+    #[cfg(target_os = "macos")]
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(bundle) = app_bundle(&exe) {
+            let _ = quiet(Command::new("xattr").args(["-dr", "com.apple.quarantine"]).arg(&bundle)).status();
+        }
+    }
+}
+
 #[cfg(windows)]
 fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain([0]).collect()
@@ -868,5 +889,15 @@ mod tests {
         let p = super::protect("hunter2");
         assert!(!p.is_empty() && !p.contains("hunter2"));
         assert_eq!(super::unprotect(&p), "hunter2");
+    }
+}
+#[cfg(all(test, target_os = "macos"))]
+mod mac_tests {
+    use std::path::{Path, PathBuf};
+    #[test]
+    fn finds_the_app_bundle() {
+        let exe = Path::new("/Applications/Pelican Down.app/Contents/MacOS/pelican-down");
+        assert_eq!(super::app_bundle(exe), Some(PathBuf::from("/Applications/Pelican Down.app")));
+        assert_eq!(super::app_bundle(Path::new("/opt/homebrew/bin/pelican-down")), None);
     }
 }
