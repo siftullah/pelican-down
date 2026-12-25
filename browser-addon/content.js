@@ -220,6 +220,8 @@ svg { display: block; flex: none; width: 16px; height: 16px; fill: none; stroke:
     return { on: app ? !!app.panels : true, app: !!app, title: document.title, media: (media || []).map(x => ({ h: 0, size: 0, ...x, kind: x.kind || (x.type === "stream" ? "TS" : (x.type || "").split("/")[1] || "MP4").toUpperCase() })) };
   }
   const sources = v => [...new Set([v.currentSrc, v.src, ...[...v.querySelectorAll("source")].map(s => s.src)])].filter(u => /^https?:/.test(u || "") && !/\.(m3u8|mpd)(\?|$)/.test(u));
+  // the same address with its range pieces taken off (see background.js)
+  const base = u => { try { const x = new URL(u); x.searchParams.delete("bytestart"); x.searchParams.delete("byteend"); return x.href; } catch { return u; } };
   const key = v => location.href + "|" + (v.currentSrc || "");
   function drop() { if (menu) menu.remove(); menu = null; shown = ""; }
   // keeps the list inside the window, above the bar when there is more room there
@@ -263,10 +265,17 @@ svg { display: block; flex: none; width: 16px; height: 16px; fill: none; stroke:
     if (gone()) return;
     if (!info) return say("The add-on is new. Reload this page. If you see this again, press the round arrow on its card at chrome://extensions.");
     if (!info.app) return say("Pelican Down did not start. Start Pelican Down. Then try again.");
-    const list = info.media.slice();
+    let list = info.media.slice();
     const src = v.currentSrc;
     for (const u of sources(v).reverse()) if (!list.some(x => x.url === u)) list.unshift({ url: u, kind: (/\.(\w{2,4})(\?|$)/.exec(u) || [])[1]?.toUpperCase() || (sound(v) ? "MP3" : "MP4"), h: 0, size: 0 });
     for (const x of list) if (x.url === src && !x.h) x.h = v.videoHeight || 0;
+    // the list holds everything the page was seen playing; when this video's own
+    // address is among it, the menu is about this video alone, one row per file
+    const srcs = sources(v).map(base);
+    if (srcs.length) {
+      const own = list.filter(x => srcs.includes(base(x.url)));
+      if (own.length) list = own.filter((x, k) => own.findIndex(y => base(y.url) === base(x.url)) === k);
+    }
     // nothing whole was seen: the program may know the page's versions
     if (!list.length || list.every(x => x.only)) {
       const page = location.href;
