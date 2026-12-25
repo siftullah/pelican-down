@@ -19,10 +19,12 @@ pub struct Pick {
     pub name: String,
     pub size: Option<u64>,
     pub referer: String,
+    /// Borrow the browser's sign-in for this one (see `cookie_browser`).
+    pub cookies: bool,
 }
 /// A video list as a whole, best version.
 pub fn whole(url: &str, referer: &str) -> Pick {
-    Pick { page: url.into(), what: "0".into(), name: String::new(), size: None, referer: referer.into() }
+    Pick { page: url.into(), what: "0".into(), name: String::new(), size: None, referer: referer.into(), cookies: false }
 }
 pub fn parse(u: &str) -> Option<Pick> {
     let (page, f) = u.split_once('#')?;
@@ -36,7 +38,7 @@ pub fn parse(u: &str) -> Option<Pick> {
         Some(l) => !l.is_empty() && l.len() < 24 && l.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_'),
         None => what.len() < 6 && what.parse::<u32>().is_ok() && what.chars().all(|c| c.is_ascii_digit()),
     };
-    ok.then(|| Pick { page: page.into(), what, name: clean_name(q.get("name").map(String::as_str).unwrap_or("video.mp4")), size: q.get("size").and_then(|s| s.parse().ok()).filter(|n| *n > 0), referer: String::new() })
+    ok.then(|| Pick { page: page.into(), what, name: clean_name(q.get("name").map(String::as_str).unwrap_or("video.mp4")), size: q.get("size").and_then(|s| s.parse().ok()).filter(|n| *n > 0), referer: String::new(), cookies: q.get("ck").is_some_and(|v| v == "1") })
 }
 fn link(page: &str, what: &str, name: &str, size: u64) -> String {
     let f: String = url::form_urlencoded::Serializer::new(String::new()).append_pair("pelican-down", what).append_pair("size", &size.to_string()).append_pair("name", name).finish();
@@ -63,14 +65,18 @@ pub fn joiner() -> bool {
     find("ffmpeg").is_some()
 }
 
-fn command(o: &Options, page: &str) -> Option<Command> {
+fn command(o: &Options, page: &str, ck: Option<&str>) -> Option<Command> {
     let mut c = Command::new(find("yt-dlp")?);
     platform::quiet(&mut c);
     if let Ok(p) = std::env::join_paths(places()) {
         c.env("PATH", p);
     }
-    // the person's own yt-dlp settings (cookies, commands to run...) stay out of it
+    // the person's own yt-dlp settings (config file, commands to run...) stay out of it;
+    // a sign-in borrowed for this one page is passed only when the page asked for it
     c.args(["--ignore-config", "--no-playlist", "--no-warnings", "--encoding", "utf-8"]);
+    if let Some(b) = ck {
+        c.args(["--cookies-from-browser", b]);
+    }
     c.env("PYTHONIOENCODING", "utf-8");
     let mut proxy = |p: String| {
         // not on the command line, where other programs could read a password
@@ -110,6 +116,30 @@ fn command(o: &Options, page: &str) -> Option<Command> {
     }
     c.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
     Some(c)
+}
+/// A page on Instagram, where a post or story often asks for a sign-in.
+fn is_instagram(page: &str) -> bool {
+    url::Url::parse(page).is_ok_and(|u| u.domain().is_some_and(|d| d == "instagram.com" || d.ends_with(".instagram.com")))
+}
+/// The first enabled capture browser whose sign-in the helper may borrow, with the name
+/// to show the person. Only for Instagram, and only when the helper asked for a sign-in.
+fn cookie_browser(o: &Options, page: &str) -> Option<(&'static str, &'static str)> {
+    if !is_instagram(page) {
+        return None;
+    }
+    o.browsers.iter().filter(|(_, on)| *on).find_map(|(name, _)| match name.as_str() {
+        "Google Chrome" => Some(("chrome", "Google Chrome")),
+        "Microsoft Edge" => Some(("edge", "Microsoft Edge")),
+        "Opera" => Some(("opera", "Opera")),
+        "Other Chromium browsers" => Some(("chromium", "Chromium")),
+        _ => None,
+    })
+}
+/// The helper said this page needs a sign-in. Instagram's common form is an empty
+/// media response that points at `--cookies-from-browser`.
+fn login_error(t: &str) -> bool {
+    let t = t.to_lowercase();
+    t.contains("empty media response") || t.contains("--cookies") || t.contains("login required") || t.contains("authentication")
 }
 /// The helper starts programs of its own, so all of them have to go.
 fn end(c: &mut Child) {
@@ -173,7 +203,16 @@ pub fn list(e: &std::sync::Arc<crate::engine::Engine>, page: &str) -> Value {
     json!({ "helper": true, "wait": true })
 }
 fn look(o: &Options, page: &str) -> Result<Value, String> {
-    let mut c = command(o, page).ok_or("The video helper is not available.")?.args(["-J", "--", page]).spawn().map_err(|e| e.to_string())?;
+    match probe(o, page, None) {
+        Ok(v) => Ok(v),
+        Err(e) => {
+            let Some((b, label)) = cookie_browser(o, page).filter(|_| login_error(&e)) else { return Err(e) };
+            probe(o, page, Some(b)).map_err(|_| format!("Instagram would not share this without a sign-in. Log in to Instagram in {label}, then try again."))
+        }
+    }
+}
+fn probe(o: &Options, page: &str, ck: Option<&str>) -> Result<Value, String> {
+    let mut c = command(o, page, ck).ok_or("The video helper is not available.")?.args(["-J", "--", page]).spawn().map_err(|e| e.to_string())?;
     let (out, err) = (listen(c.stdout.take().unwrap()), listen(c.stderr.take().unwrap()));
     let t = Instant::now();
     loop {
@@ -186,12 +225,23 @@ fn look(o: &Options, page: &str) -> Result<Value, String> {
             _ => std::thread::sleep(Duration::from_millis(100)),
         }
     }
-    let j: Value = serde_json::from_slice(&out.join().unwrap_or_default()).map_err(|_| reason(&String::from_utf8_lossy(&err.join().unwrap_or_default())))?;
+    let (out, err) = (out.join().unwrap_or_default(), err.join().unwrap_or_default());
+    let j: Value = serde_json::from_slice(&out).map_err(|_| reason(&String::from_utf8_lossy(&err)))?;
     let join = joiner();
-    let v = rows(&j, page, join);
-    // a site under strain may leave the versions out for a while
+    let mut v = rows(&j, page, join);
+    // a site under strain may leave the versions out for a while; when the helper
+    // said why (a sign-in, say), say that instead, so the caller can act on it
     if v.is_empty() {
-        return Err("The site gave no video. Try again.".into());
+        let r = reason(&String::from_utf8_lossy(&err));
+        return Err(if r == "The video helper cannot read this page." { "The site gave no video. Try again.".into() } else { r });
+    }
+    if ck.is_some() {
+        // the download that follows has to sign in the same way
+        for r in &mut v {
+            if let Some(u) = r["url"].as_str() {
+                r["url"] = json!(format!("{u}&ck=1"));
+            }
+        }
     }
     Ok(json!({ "helper": true, "rows": v, "join": join }))
 }
@@ -242,12 +292,26 @@ pub enum Got {
     Failed(String),
 }
 /// Fetches into `dir`. `step` gets the bytes that newly arrived, all bytes so
-/// far and the size of the whole, once known. Run again, it continues.
+/// far and the size of the whole, once known. Run again, it continues. A page
+/// that asks for a sign-in (Instagram) is tried once more with the browser's.
 pub fn fetch(o: &Options, p: &Pick, dir: &Path, rate: u64, cancel: &AtomicBool, mut step: impl FnMut(u64, u64, Option<u64>)) -> Got {
+    let borrowed = p.cookies.then(|| cookie_browser(o, &p.page)).flatten().map(|(b, _)| b);
+    match fetch_with(o, p, dir, rate, cancel, &mut step, borrowed) {
+        Got::Failed(e) if borrowed.is_none() && login_error(&e) => match cookie_browser(o, &p.page) {
+            Some((b, label)) => match fetch_with(o, p, dir, rate, cancel, &mut step, Some(b)) {
+                Got::Failed(_) => Got::Failed(format!("Instagram would not share this without a sign-in. Log in to Instagram in {label}, then try again.")),
+                other => other,
+            },
+            None => Got::Failed(e),
+        },
+        other => other,
+    }
+}
+fn fetch_with(o: &Options, p: &Pick, dir: &Path, rate: u64, cancel: &AtomicBool, step: &mut dyn FnMut(u64, u64, Option<u64>), ck: Option<&str>) -> Got {
     if let Err(e) = std::fs::create_dir_all(dir) {
         return Got::Failed(format!("Pelican Down cannot use the temporary folder. {e}"));
     }
-    let Some(mut c) = command(o, &p.page) else { return Got::Failed("The video helper is not installed. Select Help, Browser add-on.".into()) };
+    let Some(mut c) = command(o, &p.page, ck) else { return Got::Failed("The video helper is not installed. Select Help, Browser add-on.".into()) };
     c.args(["--newline", "--no-mtime", "--no-part", "--continue"]).arg("-P").arg(dir).args(["-o", "v.%(ext)s"]);
     c.args(["-R", &o.retries.to_string(), "-N", &o.conns_for(&p.page).clamp(1, 16).to_string()]);
     c.args(["--progress-template", "download:Pelican Down %(progress.downloaded_bytes)s %(progress.total_bytes)s %(progress.total_bytes_estimate)s"]);
@@ -355,5 +419,38 @@ mod tests {
             assert!(parse(&format!("https://a.example/#pelican-down={bad}")).is_none(), "{bad}");
         }
         assert!(parse("https://a.example/#top").is_none());
+    }
+    #[test]
+    fn instagram_sign_in() {
+        assert!(login_error("Instagram sent an empty media response. Check if this post is accessible in your browser without being logged-in."));
+        assert!(login_error("[Instagram] x: Use --cookies-from-browser or --cookies for the authentication"));
+        assert!(!login_error("The site gave no video. Try again."));
+        assert!(is_instagram("https://www.instagram.com/reel/abc/"));
+        assert!(is_instagram("https://m.instagram.com/stories/someone/123/"));
+        assert!(!is_instagram("https://example.com/instagram"));
+        assert!(!is_instagram("not a url"));
+        let mut o = Options::default();
+        assert_eq!(cookie_browser(&o, "https://www.instagram.com/p/x/"), Some(("chrome", "Google Chrome")));
+        o.browsers = vec![("Google Chrome".into(), false), ("Microsoft Edge".into(), true)];
+        assert_eq!(cookie_browser(&o, "https://www.instagram.com/p/x/"), Some(("edge", "Microsoft Edge")));
+        assert_eq!(cookie_browser(&o, "https://example.com/v"), None);
+        assert!(parse("https://a.example/#pelican-down=1080&ck=1").unwrap().cookies);
+        assert!(!parse("https://a.example/#pelican-down=1080").unwrap().cookies);
+    }
+    /// Reaches Instagram with this computer's helper (network; run with
+    /// `cargo test -- --ignored live_instagram`).
+    #[test]
+    #[ignore]
+    fn live_instagram() {
+        let o = Options::default();
+        // a public reel answers without a sign-in
+        let v = look(&o, "https://www.instagram.com/reel/DaI91choaNb/").unwrap();
+        assert!(v["rows"].as_array().is_some_and(|r| !r.is_empty()));
+        // a post that asks for a sign-in: lists when a browser is signed in,
+        // otherwise says so plainly
+        match look(&o, "https://www.instagram.com/p/Dgux6iaBrB7/") {
+            Ok(v) => assert!(v["rows"].as_array().is_some_and(|r| !r.is_empty())),
+            Err(e) => assert!(e.contains("Instagram") && e.contains("Log in"), "{e}"),
+        }
     }
 }
