@@ -101,11 +101,16 @@ impl App {
         }
         let id = self.next_dialog;
         self.next_dialog += 1;
-        self.dialogs.push(Dialog { id, kind: k, open: true, focus: false });
+        // macOS doesn't bring a hidden or minimized app to the front by itself, so the pop-up asks
+        let focus = cfg!(target_os = "macos") && k.front();
+        self.dialogs.push(Dialog { id, kind: k, open: true, focus, again: None });
     }
     fn events(&mut self) {
         loop {
             let Some(ev) = self.e.events.lock().unwrap().pop_front() else { break };
+            // a request that comes while starting hidden needs the app in view: hiding it now would
+            // take the pop-up along, as when the browser starts the app for a download
+            self.hide_first &= matches!(ev, Ev::Complete(_) | Ev::Failed);
             match ev {
                 Ev::Add(i) => self.begin_add(i.url.clone(), Some(i)),
                 Ev::Links(l) => self.open(Kind::links(l)),
@@ -820,5 +825,42 @@ impl eframe::App for App {
             }
             ctx.request_repaint();
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::engine::Incoming;
+    /// The app as it starts beside the clock (`/tray`), without a window.
+    fn hidden() -> App {
+        let e = Engine::new(true);
+        App {
+            opts: e.opts(), e, view: View::All, sel: BTreeSet::new(), anchor: None, dialogs: vec![], sort: None, find: String::new(), filter: String::new(),
+            entry: String::new(), part: 0, embed: false, shot: None, next_dialog: 1, hide_first: true, shot_theme: 1, frames: 0, quitting: false, _tray: None,
+        }
+    }
+    #[test]
+    fn a_browser_download_keeps_a_starting_app_in_view() {
+        let known = hidden().e.state().items[0].url.clone();
+        for (url, dup) in [("https://example.com/new/file.zip", false), (known.as_str(), true)] {
+            let mut a = hidden();
+            a.e.push(Ev::Add(Incoming { url: url.into(), front: true, ..Default::default() }));
+            a.events();
+            assert!(!a.hide_first, "{url}");
+            assert_eq!(a.dialogs.len(), 1, "{url}");
+            let d = &a.dialogs[0];
+            assert!(d.kind.front() && matches!(d.kind, Kind::Dup(..)) == dup, "{url}");
+            assert_eq!(d.focus, cfg!(target_os = "macos"), "{url}");
+        }
+    }
+    #[test]
+    fn other_windows_neither_stop_the_hiding_nor_take_the_keyboard() {
+        let mut a = hidden();
+        a.e.push(Ev::Failed);
+        a.events();
+        assert!(a.hide_first);
+        a.open(Kind::add_url(""));
+        assert!(!a.dialogs[0].focus);
     }
 }

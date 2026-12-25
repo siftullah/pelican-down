@@ -7,6 +7,7 @@ use crate::{grabber, model::*, net, platform};
 use eframe::egui::{self, *};
 use std::path::PathBuf;
 use std::sync::{atomic::Ordering, Arc, Mutex};
+use std::time::{Duration, Instant};
 
 /// Set when Cmd/Ctrl+Q is pressed in a window of its own; the main window ends the app.
 pub static QUIT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -24,6 +25,8 @@ pub struct Dialog {
     pub kind: Kind,
     pub open: bool,
     pub focus: bool,
+    /// macOS: until when a browser's pop-up asks for the keyboard again.
+    pub again: Option<Instant>,
 }
 pub struct Probe {
     size: Option<u64>,
@@ -139,6 +142,14 @@ impl Kind {
             Kind::Addon => "addon".into(),
             Kind::About => "about".into(),
             Kind::Update(_) => "update".into(),
+        }
+    }
+    /// Came from the browser, so another program is in front when it opens.
+    pub fn front(&self) -> bool {
+        match self {
+            Kind::Info(d) => d.front,
+            Kind::Dup(_, i) => i.front,
+            _ => false,
         }
     }
     pub fn add_url(u: &str) -> Kind {
@@ -356,18 +367,18 @@ impl App {
                 if matches!(kind, Kind::Progress(_)) && self.opts.progress_minimized {
                     b = b.with_active(false);
                 }
-                let front = match kind {
-                    Kind::Info(d) => d.front,
-                    Kind::Dup(_, i) => i.front,
-                    _ => false,
-                };
+                let front = kind.front();
                 if front {
                     b = b.with_always_on_top().with_active(true);
                 }
                 let vid = ViewportId::from_hash_of(("dlg", d.id));
                 if std::mem::take(&mut d.focus) {
                     ctx.send_viewport_cmd_to(vid, ViewportCommand::Focus);
+                    // macOS ignores this while the app is still hidden, and the main window takes
+                    // the keyboard as it leaves the Dock, so a browser's pop-up asks for a second
+                    d.again = (cfg!(target_os = "macos") && front).then(|| Instant::now() + Duration::from_secs(1));
                 }
+                d.again = d.again.filter(|t| Instant::now() < *t);
                 ctx.show_viewport_immediate(vid, b, |ctx, _| {
                     // these two fill their window and scroll by themselves
                     let whole = matches!(kind, Kind::Options(_) | Kind::Scheduler(_));
@@ -400,6 +411,12 @@ impl App {
                             }
                         }
                     });
+                    if d.again.is_some() {
+                        if ctx.input(|i| i.viewport().focused) != Some(true) {
+                            ctx.send_viewport_cmd(ViewportCommand::Focus);
+                        }
+                        ctx.request_repaint_after(Duration::from_millis(100));
+                    }
                     // Esc or Cmd/Ctrl+W closes this window; Cmd/Ctrl+Q ends the app
                     if ctx.input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::Q)) {
                         QUIT.store(true, Ordering::SeqCst);

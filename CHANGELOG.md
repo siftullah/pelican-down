@@ -7,6 +7,9 @@
   says that the post needs a sign-in. (Thanks to Jaskaran Singh.)
 - Browser add-on: on Instagram and Facebook, the menu on a video lists that video once, not every
   piece of every video on the page. (Thanks to Jaskaran Singh.)
+- macOS: a download from the browser opens its window in front and ready to use, also when Pelican
+  Down was closed to the menu bar, minimized, or not running. Before, the window could disappear
+  or stay inactive until you started the same download a second time.
 - macOS: the video helper no longer brings up "Python.framework is damaged" again and again in a
   copy downloaded with a browser. (Thanks to Jaskaran Singh.)
 - Video helper: on every system, yt-dlp's list of checksums must carry yt-dlp's own signature
